@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Living ASCII Portrait</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #07070b;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Custom sleek range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.12);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #ffffff;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: none;
+      border-radius: 50%;
+      background: #e2e8f0;
+      cursor: pointer;
+    }
+
+    /* Subtle glass panel scrollbar on small screens */
+    .panel-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-[#07070b] text-slate-100 overflow-hidden">
+
+  <!-- Full-Screen ASCII Canvas -->
+  <canvas id="asciiCanvas"></canvas>
+
+  <!-- Hidden File Input -->
+  <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/*" class="hidden" />
+
+  <!-- Drag & Drop Overlay -->
+  <div id="dropOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#07070b]/85 backdrop-blur-md transition-opacity duration-200 pointer-events-none">
+    <div class="border-2 border-dashed border-sky-400/70 rounded-3xl px-10 py-12 text-center bg-slate-900/60 shadow-2xl max-w-md mx-4">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-sky-500/15 flex items-center justify-center text-sky-400">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+      </div>
+      <h2 class="text-xl font-semibold text-white mb-1">Drop Your Photo</h2>
+      <p class="text-sm text-slate-400">JPG, PNG, or WebP — renders locally in your browser</p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/90 border border-white/15 text-xs font-medium text-slate-200 shadow-xl backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 -translate-y-2">
+    Ready
+  </div>
+
+  <!-- Restore UI Floating Pill (visible only when UI is hidden) -->
+  <button id="showUiBtn" class="fixed bottom-5 left-5 z-40 hidden items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900/65 hover:bg-slate-800/85 border border-white/15 text-xs font-medium text-slate-300 backdrop-blur-md shadow-lg transition-all cursor-pointer" title="Show Controls (H)">
+    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+    </svg>
+    <span>Controls (H)</span>
+  </button>
+
+  <!-- Glassmorphic Collapsible Control Panel -->
+  <aside id="controlPanel" class="fixed bottom-4 left-4 right-4 sm:right-auto sm:w-80 z-30 rounded-2xl bg-[#0d0e16]/75 backdrop-blur-xl border border-white/12 shadow-2xl transition-all duration-300">
+    <!-- Panel Header -->
+    <div class="flex items-center justify-between px-4 py-3 border-b border-white/10">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)] animate-pulse"></span>
+        <div>
+          <h1 class="text-sm font-semibold tracking-tight text-white leading-none">Living ASCII Portrait</h1>
+          <p class="text-[11px] text-slate-400 mt-0.5 font-mono">60fps interactive canvas</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="hideUiBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer" title="Hide UI (Press H)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+          </svg>
+        </button>
+        <button id="collapseBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer" title="Collapse / Expand">
+          <svg id="collapseIcon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Body -->
+    <div id="panelBody" class="p-4 space-y-4 max-h-[68vh] overflow-y-auto panel-scroll">
+      <!-- Primary Photo Actions -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="uploadBtn" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-slate-200 active:scale-[0.98] font-semibold text-xs transition-all cursor-pointer shadow-md">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Upload Photo
+        </button>
+        <button id="demoBtn" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 active:scale-[0.98] text-slate-100 font-medium text-xs border border-white/10 transition-all cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Demo Portrait
+        </button>
+      </div>
+
+      <!-- Replay & Save Row -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="replayBtn" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/25 text-sky-300 font-medium text-xs transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Replay Assemble
+        </button>
+        <button id="saveBtn" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/25 text-emerald-300 font-medium text-xs transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Save PNG
+        </button>
+      </div>
+
+      <!-- Color Mode Selector -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-medium text-slate-300 uppercase tracking-wider">Color Mode</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-black/40 border border-white/8">
+          <button data-mode="color" class="mode-btn py-1.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer bg-white/15 text-white">Full Color</button>
+          <button data-mode="warm" class="mode-btn py-1.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200">Warm Mono</button>
+          <button data-mode="cyan" class="mode-btn py-1.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200">Matrix Cyan</button>
+        </div>
+      </div>
+
+      <!-- Sliders -->
+      <div class="space-y-3 pt-1">
+        <!-- Density (Char Size) -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="densitySlider" class="text-slate-300">Character Size</label>
+            <span id="densityVal" class="font-mono text-slate-400">8px</span>
+          </div>
+          <input id="densitySlider" type="range" min="6" max="14" step="1" value="8" class="w-full" />
+        </div>
+
+        <!-- Contrast -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="contrastSlider" class="text-slate-300">Contrast & Vibrance</label>
+            <span id="contrastVal" class="font-mono text-slate-400">1.25x</span>
+          </div>
+          <input id="contrastSlider" type="range" min="0.8" max="2.0" step="0.05" value="1.25" class="w-full" />
+        </div>
+
+        <!-- Edge Vignette / Dark Cutoff -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="cutoffSlider" class="text-slate-300">Dark Cutoff / Vignette</label>
+            <span id="cutoffVal" class="font-mono text-slate-400">18%</span>
+          </div>
+          <input id="cutoffSlider" type="range" min="0" max="55" step="1" value="18" class="w-full" />
+        </div>
+
+        <!-- Living Motion Intensity -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="motionSlider" class="text-slate-300">Living Motion</label>
+            <span id="motionVal" class="font-mono text-slate-400">100%</span>
+          </div>
+          <input id="motionSlider" type="range" min="0" max="180" step="5" value="100" class="w-full" />
+        </div>
+      </div>
+
+      <!-- Footer Hint -->
+      <p class="text-[11px] text-slate-500 text-center pt-1">
+        Drag & drop any photo anywhere • Press <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono">H</kbd> to hide UI
+      </p>
+    </div>
+  </aside>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. DOM & CANVAS SETUP
+      // =========================================================================
+      const canvas = document.getElementById('asciiCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      const fileInput = document.getElementById('fileInput');
+      const dropOverlay = document.getElementById('dropOverlay');
+      const toastEl = document.getElementById('toast');
+
+      const controlPanel = document.getElementById('controlPanel');
+      const panelBody = document.getElementById('panelBody');
+      const collapseBtn = document.getElementById('collapseBtn');
+      const collapseIcon = document.getElementById('collapseIcon');
+      const hideUiBtn = document.getElementById('hideUiBtn');
+      const showUiBtn = document.getElementById('showUiBtn');
+
+      const uploadBtn = document.getElementById('uploadBtn');
+      const demoBtn = document.getElementById('demoBtn');
+      const replayBtn = document.getElementById('replayBtn');
+      const saveBtn = document.getElementById('saveBtn');
+      const modeBtns = document.querySelectorAll('.mode-btn');
+
+      const densitySlider = document.getElementById('densitySlider');
+      const contrastSlider = document.getElementById('contrastSlider');
+      const cutoffSlider = document.getElementById('cutoffSlider');
+      const motionSlider = document.getElementById('motionSlider');
+
+      const densityVal = document.getElementById('densityVal');
+      const contrastVal = document.getElementById('contrastVal');
+      const cutoffVal = document.getElementById('cutoffVal');
+      const motionVal = document.getElementById('motionVal');
+
+      // =========================================================================
+      // 2. CONFIGURATION & APPLICATION STATE
+      // =========================================================================
+      const ASCII_RAMP = ' .:-=+*#%@';
+      const BG_CHARS = ['.', ':', '-', '+'];
+
+      const state = {
+        charSize: 8,          // 6 - 14 px
+        contrast: 1.25,       // 0.8 - 2.0
+        cutoff: 18,           // 0 - 55 (%)
+        motion: 1.0,          // 0.0 - 1.8
+        colorMode: 'color',   // 'color' | 'warm' | 'cyan'
+        uiHidden: false,
+        collapsed: false,
+      };
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Source image (HTMLImageElement or HTMLCanvasElement)
+      let currentSource = null;
+
+      // Grid arrays
+      let portraitCells = [];
+      let bgCells = [];
+      let portraitBounds = { cx: 0, cy: 0, rx: 1, ry: 1 };
+
+      // Assemble animation timing
+      let assembleStartTime = 0;
+      const ASSEMBLE_DURATION = 1850; // ms
+
+      // Interactive pointer state
+      const pointer = {
+        x: -9999,
+        y: -9999,
+        active: false,
+        radius: 110,
+      };
+
+      // =========================================================================
+      // 3. UTILITY FUNCTIONS
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0', '-translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('opacity-0', '-translate-y-2');
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      function clamp(val, min, max) {
+        return val < min ? min : val > max ? max : val;
+      }
+
+      // Smooth spring-like cubic ease out with slight overshoot
+      function easeOutBack(t) {
+        const c1 = 1.15;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+
+      // Convert RGB to vibrant boosted RGB or stylized monochrome
+      function formatCellColor(r, g, b, lum, mode) {
+        if (mode === 'warm') {
+          // Warm amber / sepia cream monochrome
+          const v = clamp(lum * 255 * 1.15, 0, 255);
+          const wr = Math.round(clamp(v * 1.08 + 18, 0, 255));
+          const wg = Math.round(clamp(v * 0.88 + 8, 0, 255));
+          const wb = Math.round(clamp(v * 0.68, 0, 255));
+          return `rgb(${wr},${wg},${wb})`;
+        }
+        if (mode === 'cyan') {
+          // Matrix Cyan / electric teal
+          const v = clamp(lum * 255 * 1.18, 0, 255);
+          const cr = Math.round(clamp(v * 0.18, 0, 255));
+          const cg = Math.round(clamp(v * 0.95 + 20, 0, 255));
+          const cb = Math.round(clamp(v * 1.08 + 25, 0, 255));
+          return `rgb(${cr},${cg},${cb})`;
+        }
+        // Full Color: subtle saturation boost so skin, lips, and eyes pop on #07070b
+        const avg = (r + g + b) / 3;
+        const satBoost = 1.24;
+        const br = Math.round(clamp(avg + (r - avg) * satBoost + 8, 0, 255));
+        const bg = Math.round(clamp(avg + (g - avg) * satBoost + 5, 0, 255));
+        const bb = Math.round(clamp(avg + (b - avg) * satBoost + 5, 0, 255));
+        return `rgb(${br},${bg},${bb})`;
+      }
+
+      // =========================================================================
+      // 4. PROCEDURAL DEMO PORTRAIT GENERATOR
+      // =========================================================================
+      // Draws a high-contrast, studio-lit stylized portrait onto an offscreen canvas
+      // so users immediately experience the Living ASCII effect without uploading.
+      function createDemoPortraitCanvas() {
+        const c = document.createElement('canvas');
+        c.width = 640;
+        c.height = 800;
+        const g = c.getContext('2d');
+
+        // Deep studio backdrop
+        g.fillStyle = '#050508';
+        g.fillRect(0, 0, c.width, c.height);
+
+        // Subtle rim glow behind hair
+        const rimGlow = g.createRadialGradient(320, 340, 80, 320, 340, 310);
+        rimGlow.addColorStop(0, 'rgba(210, 150, 130, 0.25)');
+        rimGlow.addColorStop(0.6, 'rgba(90, 60, 85, 0.12)');
+        rimGlow.addColorStop(1, 'rgba(5, 5, 8, 0)');
+        g.fillStyle = rimGlow;
+        g.fillRect(0, 0, c.width, c.height);
+
+        // Flowing dark hair back volume
+        g.save();
+        g.beginPath();
+        g.moveTo(130, 790);
+        g.bezierCurveTo(95, 520, 110, 180, 320, 115);
+        g.bezierCurveTo(530, 180, 545, 520, 510, 790);
+        g.closePath();
+        const hairGrad = g.createLinearGradient(140, 120, 500, 780);
+        hairGrad.addColorStop(0, '#2a1c1e');
+        hairGrad.addColorStop(0.4, '#181115');
+        hairGrad.addColorStop(1, '#0d090c');
+        g.fillStyle = hairGrad;
+        g.fill();
+
+        // Specular hair strands for shimmer effect
+        g.lineCap = 'round';
+        for (let i = 0; i < 36; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          const offset = (i / 36) * 145;
+          g.beginPath();
+          g.moveTo(320 + side * (25 + offset * 0.6), 130 + offset * 0.45);
+          g.bezierCurveTo(
+            320 + side * (120 + offset * 0.9),
+            260 + offset * 0.6,
+            320 + side * (155 + offset * 0.55),
+            480 + offset * 0.4,
+            320 + side * (135 + offset * 0.7),
+            760
+          );
+          g.strokeStyle = i % 3 === 0 ? 'rgba(245, 220, 210, 0.42)' : 'rgba(175, 130, 125, 0.22)';
+          g.lineWidth = i % 4 === 0 ? 5 : 2.5;
+          g.stroke();
+        }
+        g.restore();
+
+        // Neck & Shoulders
+        const neckGrad = g.createLinearGradient(260, 520, 380, 740);
+        neckGrad.addColorStop(0, '#c98e74');
+        neckGrad.addColorStop(0.5, '#e2ab90');
+        neckGrad.addColorStop(1, '#9d6854');
+        g.fillStyle = neckGrad;
+        g.beginPath();
+        g.moveTo(265, 535);
+        g.lineTo(375, 535);
+        g.lineTo(405, 700);
+        g.quadraticCurveTo(320, 740, 235, 700);
+        g.closePath();
+        g.fill();
+
+        // Subtle dark outfit / shoulders
+        g.fillStyle = '#1d1a24';
+        g.beginPath();
+        g.moveTo(145, 800);
+        g.quadraticCurveTo(220, 680, 320, 705);
+        g.quadraticCurveTo(420, 680, 495, 800);
+        g.closePath();
+        g.fill();
+
+        // Face shape with warm studio lighting
+        g.save();
+        g.beginPath();
+        g.ellipse(320, 380, 132, 172, 0, 0, Math.PI * 2);
+        const faceGrad = g.createRadialGradient(295, 345, 25, 320, 385, 185);
+        faceGrad.addColorStop(0, '#ffe2cf');
+        faceGrad.addColorStop(0.45, '#f0baa0');
+        faceGrad.addColorStop(0.8, '#cc8b71');
+        faceGrad.addColorStop(1, '#8c5342');
+        g.fillStyle = faceGrad;
+        g.fill();
+
+        // Soft cheek blush
+        const blushL = g.createRadialGradient(242, 415, 5, 242, 415, 42);
+        blushL.addColorStop(0, 'rgba(220, 95, 95, 0.35)');
+        blushL.addColorStop(1, 'rgba(220, 95, 95, 0)');
+        g.fillStyle = blushL;
+        g.fillRect(190, 365, 110, 100);
+
+        const blushR = g.createRadialGradient(398, 415, 5, 398, 415, 42);
+        blushR.addColorStop(0, 'rgba(220, 95, 95, 0.35)');
+        blushR.addColorStop(1, 'rgba(220, 95, 95, 0)');
+        g.fillStyle = blushR;
+        g.fillRect(340, 365, 110, 100);
+
+        // Eyebrows
+        g.strokeStyle = '#241413';
+        g.lineWidth = 10;
+        g.lineCap = 'round';
+        // Left brow
+        g.beginPath();
+        g.moveTo(222, 324);
+        g.quadraticCurveTo(258, 304, 296, 318);
+        g.stroke();
+        // Right brow
+        g.beginPath();
+        g.moveTo(344, 318);
+        g.quadraticCurveTo(382, 304, 418, 324);
+        g.stroke();
+
+        // Eyes (sclera, iris, pupil, catchlight, lashes)
+        function drawEye(cx, cy) {
+          // Sclera
+          g.fillStyle = '#f8f2ee';
+          g.beginPath();
+          g.moveTo(cx - 32, cy);
+          g.quadraticCurveTo(cx, cy - 22, cx + 32, cy);
+          g.quadraticCurveTo(cx, cy + 18, cx - 32, cy);
+          g.closePath();
+          g.fill();
+
+          // Iris
+          const irisGrad = g.createRadialGradient(cx, cy, 3, cx, cy, 15);
+          irisGrad.addColorStop(0, '#4a2b1c');
+          irisGrad.addColorStop(0.7, '#29150d');
+          irisGrad.addColorStop(1, '#120806');
+          g.fillStyle = irisGrad;
+          g.beginPath();
+          g.arc(cx, cy, 14, 0, Math.PI * 2);
+          g.fill();
+
+          // Pupil
+          g.fillStyle = '#070404';
+          g.beginPath();
+          g.arc(cx, cy, 6.5, 0, Math.PI * 2);
+          g.fill();
+
+          // Bright specular catchlight
+          g.fillStyle = '#ffffff';
+          g.beginPath();
+          g.arc(cx - 4.5, cy - 4.5, 3.8, 0, Math.PI * 2);
+          g.fill();
+
+          // Upper lash line
+          g.strokeStyle = '#180c0c';
+          g.lineWidth = 5.5;
+          g.beginPath();
+          g.moveTo(cx - 34, cy + 1);
+          g.quadraticCurveTo(cx, cy - 24, cx + 34, cy + 1);
+          g.stroke();
+        }
+        drawEye(262, 358);
+        drawEye(378, 358);
+
+        // Nose bridge highlight & subtle shadow
+        g.strokeStyle = 'rgba(255, 240, 230, 0.65)';
+        g.lineWidth = 7;
+        g.beginPath();
+        g.moveTo(318, 352);
+        g.lineTo(316, 422);
+        g.stroke();
+
+        g.strokeStyle = 'rgba(130, 75, 60, 0.45)';
+        g.lineWidth = 5;
+        g.beginPath();
+        g.arc(320, 428, 16, 0.25 * Math.PI, 0.75 * Math.PI);
+        g.stroke();
+
+        // Rich Crimson Lips with highlight
+        // Upper lip
+        g.fillStyle = '#9e2135';
+        g.beginPath();
+        g.moveTo(274, 476);
+        g.quadraticCurveTo(298, 456, 320, 468);
+        g.quadraticCurveTo(342, 456, 366, 476);
+        g.quadraticCurveTo(320, 484, 274, 476);
+        g.closePath();
+        g.fill();
+
+        // Lower lip
+        const lipGrad = g.createLinearGradient(320, 476, 320, 508);
+        lipGrad.addColorStop(0, '#c42b44');
+        lipGrad.addColorStop(1, '#7d1426');
+        g.fillStyle = lipGrad;
+        g.beginPath();
+        g.moveTo(276, 477);
+        g.quadraticCurveTo(320, 514, 364, 477);
+        g.quadraticCurveTo(320, 486, 276, 477);
+        g.closePath();
+        g.fill();
+
+        // Lip gloss highlight
+        g.fillStyle = 'rgba(255, 225, 230, 0.65)';
+        g.beginPath();
+        g.ellipse(316, 489, 14, 3.5, 0, 0, Math.PI * 2);
+        g.fill();
+
+        // Subtle gold earrings
+        g.fillStyle = '#f2c166';
+        g.beginPath();
+        g.arc(185, 425, 8, 0, Math.PI * 2);
+        g.arc(455, 425, 8, 0, Math.PI * 2);
+        g.fill();
+
+        // Front hair framing strands
+        g.strokeStyle = '#1b1115';
+        g.lineWidth = 22;
+        g.beginPath();
+        g.moveTo(318, 155);
+        g.bezierCurveTo(235, 195, 192, 295, 180, 480);
+        g.stroke();
+        g.beginPath();
+        g.moveTo(322, 155);
+        g.bezierCurveTo(405, 195, 448, 295, 460, 480);
+        g.stroke();
+
+        // Bright framing hair highlight
+        g.strokeStyle = 'rgba(255, 230, 220, 0.5)';
+        g.lineWidth = 4;
+        g.beginPath();
+        g.moveTo(312, 170);
+        g.bezierCurveTo(240, 210, 200, 305, 188, 465);
+        g.stroke();
+        g.beginPath();
+        g.moveTo(328, 170);
+        g.bezierCurveTo(400, 210, 440, 305, 452, 465);
+        g.stroke();
+
+        g.restore();
+        return c;
+      }
+
+      // =========================================================================
+      // 5. BUILD BACKGROUND & PORTRAIT ASCII GRIDS
+      // =========================================================================
+      function buildBackgroundGrid() {
+        bgCells = [];
+        const step = Math.max(14, state.charSize * 2);
+        const cols = Math.ceil(width / step) + 1;
+        const rows = Math.ceil(height / step) + 1;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x = c * step + step * 0.5;
+            const y = r * step + step * 0.5;
+            const char = BG_CHARS[(r + c) % BG_CHARS.length];
+            bgCells.push({
+              x,
+              y,
+              char,
+              phase: (c * 0.16 + r * 0.12),
+            });
+          }
+        }
+      }
+
+      function buildPortraitGrid(triggerAssemble = true) {
+        if (!currentSource) return;
+
+        const charSize = state.charSize;
+        // Monospace aspect ratio: width is roughly 0.62 * height, using square-ish spacing for dense portrait
+        const cellW = charSize * 0.72;
+        const cellH = charSize * 0.96;
+
+        // Fit portrait cleanly inside viewport with breathing room
+        const srcW = currentSource.width;
+        const srcH = currentSource.height;
+        const srcAspect = srcW / srcH;
+
+        const maxDrawH = height * 0.92;
+        const maxDrawW = width * 0.92;
+
+        let drawW = maxDrawH * srcAspect;
+        let drawH = maxDrawH;
+        if (drawW > maxDrawW) {
+          drawW = maxDrawW;
+          drawH = drawW / srcAspect;
+        }
+
+        const cols = Math.max(16, Math.floor(drawW / cellW));
+        const rows = Math.max(16, Math.floor(drawH / cellH));
+
+        const offsetX = (width - cols * cellW) * 0.5;
+        const offsetY = (height - rows * cellH) * 0.5;
+
+        portraitBounds = {
+          cx: width * 0.5,
+          cy: height * 0.5,
+          rx: (cols * cellW) * 0.5,
+          ry: (rows * cellH) * 0.5,
+        };
+
+        // Sample image via offscreen canvas
+        const off = document.createElement('canvas');
+        off.width = cols;
+        off.height = rows;
+        const offCtx = off.getContext('2d', { willReadFrequently: true });
+        offCtx.drawImage(currentSource, 0, 0, cols, rows);
+
+        const imgData = offCtx.getImageData(0, 0, cols, rows).data;
+
+        const contrast = state.contrast;
+        const cutoffNorm = state.cutoff / 100;
+        const rampLen = ASCII_RAMP.length - 1;
+        const maxDist = Math.hypot(width * 0.55, height * 0.55);
+
+        portraitCells = [];
+
+        for (let r = 0; r < rows; r++) {
+          const ny = (r / (rows - 1)) * 2 - 1; // -1 to 1
+          for (let c = 0; c < cols; c++) {
+            const nx = (c / (cols - 1)) * 2 - 1; // -1 to 1
+            const idx = (r * cols + c) * 4;
+            const alpha = imgData[idx + 3] / 255;
+            if (alpha < 0.15) continue;
+
+            // Raw RGB
+            let red = imgData[idx];
+            let green = imgData[idx + 1];
+            let blue = imgData[idx + 2];
+
+            // Apply contrast around midpoint 128
+            red = clamp((red - 128) * contrast + 128, 0, 255);
+            green = clamp((green - 128) * contrast + 128, 0, 255);
+            blue = clamp((blue - 128) * contrast + 128, 0, 255);
+
+            // Perceptual luminance (0..1)
+            let lum = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+
+            // Soft radial vignette so portrait edges melt into the dark ASCII grid
+            const radialDist = Math.hypot(nx * 0.92, ny * 0.88);
+            const vignette = clamp(1 - Math.pow(Math.max(0, radialDist - 0.62) / 0.52, 2.2), 0, 1);
+            lum *= vignette;
+
+            // Dark cutoff threshold
+            if (lum < cutoffNorm) continue;
+
+            // Map luminance to ASCII character index
+            const charIdx = Math.min(rampLen, Math.max(1, Math.round(lum * rampLen)));
+            const tx = offsetX + c * cellW + cellW * 0.5;
+            const ty = offsetY + r * cellH + cellH * 0.5;
+
+            // Radial scatter origin for Assemble animation
+            const angle = Math.atan2(ty - portraitBounds.cy, tx - portraitBounds.cx) + (Math.random() - 0.5) * 0.9;
+            const scatterDist = maxDist * (0.35 + Math.random() * 0.85);
+            const sx = portraitBounds.cx + Math.cos(angle) * scatterDist;
+            const sy = portraitBounds.cy + Math.sin(angle) * scatterDist;
+
+            // Slight radial stagger (center arrives slightly earlier)
+            const distFromCenter = Math.hypot(nx, ny);
+            const delay = clamp(distFromCenter * 0.28 + Math.random() * 0.12, 0, 0.42);
+
+            portraitCells.push({
+              tx,
+              ty,
+              sx,
+              sy,
+              vx: 0,
+              vy: 0,
+              ox: 0, // interactive pointer offset x
+              oy: 0, // interactive pointer offset y
+              charIdx,
+              lum,
+              color: formatCellColor(red, green, blue, lum, state.colorMode),
+              delay,
+              seed: Math.random() * Math.PI * 2,
+              isHighlight: lum > 0.68,
+            });
+          }
+        }
+
+        if (triggerAssemble) {
+          assembleStartTime = performance.now();
+        }
+      }
+
+      // =========================================================================
+      // 6. RESIZE HANDLING
+      // =========================================================================
+      function handleResize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        buildBackgroundGrid();
+        buildPortraitGrid(false);
+      }
+
+      // =========================================================================
+      // 7. MAIN 60FPS ANIMATION LOOP
+      // =========================================================================
+      function render(now) {
+        const t = now * 0.001; // seconds
+
+        // Clear full-screen dark canvas
+        ctx.fillStyle = '#07070b';
+        ctx.fillRect(0, 0, width, height);
+
+        // --- A. Draw Subtle Animated Background ASCII Grid ---
+        const bgFontSize = Math.max(10, Math.round(state.charSize * 1.15));
+        ctx.font = `400 ${bgFontSize}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i < bgCells.length; i++) {
+          const cell = bgCells[i];
+          const wave = Math.sin(cell.phase - t * 1.15) * 0.5 + 0.5;
+          const alpha = 0.055 + wave * 0.085;
+          ctx.fillStyle = `rgba(148, 163, 184, ${alpha.toFixed(3)})`;
+          ctx.fillText(cell.char, cell.x, cell.y);
+        }
+
+        // --- B. Draw Living Portrait ASCII Characters ---
+        const elapsed = now - assembleStartTime;
+        const motionScale = state.motion;
+        const pRadiusSq = pointer.radius * pointer.radius;
+
+        ctx.font = `600 ${state.charSize}px "JetBrains Mono", monospace`;
+
+        for (let i = 0; i < portraitCells.length; i++) {
+          const cell = portraitCells[i];
+
+          // 1. Assemble / Materialize interpolation
+          const localProgress = clamp((elapsed / ASSEMBLE_DURATION - cell.delay) / (1 - cell.delay), 0, 1);
+          const eased = localProgress < 1 ? easeOutBack(localProgress) : 1;
+
+          let x = cell.sx + (cell.tx - cell.sx) * eased;
+          let y = cell.sy + (cell.ty - cell.sy) * eased;
+
+          // 2. Continuous Living Portrait Motions (active once assembled)
+          let drawCharIdx = cell.charIdx;
+
+          if (localProgress > 0.7 && motionScale > 0) {
+            const liveWeight = clamp((localProgress - 0.7) / 0.3, 0, 1) * motionScale;
+
+            // Gentle organic breathing (vertical + subtle radial pulse)
+            const breath = Math.sin(t * 1.65) * 2.2 * liveWeight;
+            const dxCenter = (cell.tx - portraitBounds.cx) / (portraitBounds.rx || 1);
+            const dyCenter = (cell.ty - portraitBounds.cy) / (portraitBounds.ry || 1);
+
+            x += dxCenter * breath * 0.65;
+            y += breath + dyCenter * breath * 0.45;
+
+            // Hair & highlight shimmer sway + occasional glyph flicker
+            if (cell.isHighlight) {
+              x += Math.sin(t * 2.6 + cell.seed) * 1.45 * liveWeight;
+              y += Math.cos(t * 2.1 + cell.seed) * 0.9 * liveWeight;
+
+              if (Math.sin(t * 5.2 + cell.seed * 3.1) > 0.92) {
+                const shift = Math.sin(t * 9 + cell.seed) > 0 ? 1 : -1;
+                drawCharIdx = clamp(cell.charIdx + shift, 1, ASCII_RAMP.length - 1);
+              }
+            }
+          }
+
+          // 3. Interactive Mouse / Touch Ripple Physics
+          if (pointer.active) {
+            const dx = x - pointer.x;
+            const dy = y - pointer.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < pRadiusSq && distSq > 0.01) {
+              const dist = Math.sqrt(distSq);
+              const force = (1 - dist / pointer.radius) * 16;
+              cell.vx += (dx / dist) * force * 0.22;
+              cell.vy += (dy / dist) * force * 0.22;
+            }
+          }
+
+          // Spring back to resting offset (0, 0)
+          cell.vx += -cell.ox * 0.14;
+          cell.vy += -cell.oy * 0.14;
+          cell.vx *= 0.78;
+          cell.vy *= 0.78;
+          cell.ox += cell.vx;
+          cell.oy += cell.vy;
+
+          x += cell.ox;
+          y += cell.oy;
+
+          // Fade in slightly during early assemble
+          if (localProgress < 0.25) {
+            ctx.globalAlpha = clamp(localProgress * 4, 0.1, 1);
+          } else {
+            ctx.globalAlpha = 1;
+          }
+
+          ctx.fillStyle = cell.color;
+          ctx.fillText(ASCII_RAMP[drawCharIdx], x, y);
+        }
+
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(render);
+      }
+
+      // =========================================================================
+      // 8. IMAGE LOADING (UPLOAD & DRAG-AND-DROP)
+      // =========================================================================
+      function loadImageFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a valid JPG, PNG, or WebP image.');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            currentSource = img;
+            buildPortraitGrid(true);
+            showToast('Photo loaded! Enjoy your Living ASCII Portrait.');
+          };
+          img.onerror = () => {
+            showToast('Could not decode that image file.');
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function loadDemoPortrait() {
+        currentSource = createDemoPortraitCanvas();
+        buildPortraitGrid(true);
+        showToast('Demo Portrait loaded');
+      }
+
+      // =========================================================================
+      // 9. EVENT LISTENERS
+      // =========================================================================
+      // Pointer / Touch tracking for ripple effect
+      window.addEventListener('pointermove', (e) => {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+      });
+      window.addEventListener('pointerdown', (e) => {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+      });
+      window.addEventListener('pointerleave', () => {
+        pointer.active = false;
+      });
+
+      // Upload button & file input
+      uploadBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          loadImageFile(e.target.files[0]);
+          fileInput.value = '';
+        }
+      });
+
+      // Drag & Drop anywhere on the page
+      let dragCounter = 0;
+      window.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        dropOverlay.classList.remove('hidden');
+        dropOverlay.classList.add('flex');
+      });
+      window.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+      window.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter <= 0) {
+          dragCounter = 0;
+          dropOverlay.classList.add('hidden');
+          dropOverlay.classList.remove('flex');
+        }
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        dropOverlay.classList.add('hidden');
+        dropOverlay.classList.remove('flex');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadImageFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // Demo & Replay buttons
+      demoBtn.addEventListener('click', loadDemoPortrait);
+      replayBtn.addEventListener('click', () => {
+        assembleStartTime = performance.now();
+        showToast('Replaying assemble animation');
+      });
+
+      // Save high-res PNG snapshot
+      saveBtn.addEventListener('click', () => {
+        try {
+          const link = document.createElement('a');
+          link.download = `living-ascii-portrait-${Date.now()}.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          showToast('Saved PNG snapshot!');
+        } catch (err) {
+          showToast('Unable to export PNG.');
+        }
+      });
+
+      // Color Mode toggles
+      modeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.colorMode = btn.dataset.mode;
+          modeBtns.forEach((b) => {
+            const active = b.dataset.mode === state.colorMode;
+            b.classList.toggle('bg-white/15', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('text-slate-400', !active);
+          });
+          buildPortraitGrid(false);
+        });
+      });
+
+      // Sliders
+      densitySlider.addEventListener('input', (e) => {
+        state.charSize = parseInt(e.target.value, 10);
+        densityVal.textContent = `${state.charSize}px`;
+        buildBackgroundGrid();
+        buildPortraitGrid(false);
+      });
+
+      contrastSlider.addEventListener('input', (e) => {
+        state.contrast = parseFloat(e.target.value);
+        contrastVal.textContent = `${state.contrast.toFixed(2)}x`;
+        buildPortraitGrid(false);
+      });
+
+      cutoffSlider.addEventListener('input', (e) => {
+        state.cutoff = parseInt(e.target.value, 10);
+        cutoffVal.textContent = `${state.cutoff}%`;
+        buildPortraitGrid(false);
+      });
+
+      motionSlider.addEventListener('input', (e) => {
+        const pct = parseInt(e.target.value, 10);
+        state.motion = pct / 100;
+        motionVal.textContent = `${pct}%`;
+      });
+
+      // Collapse / Expand Panel
+      collapseBtn.addEventListener('click', () => {
+        state.collapsed = !state.collapsed;
+        panelBody.classList.toggle('hidden', state.collapsed);
+        collapseIcon.style.transform = state.collapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+      });
+
+      // Hide / Show UI (Button + 'H' shortcut)
+      function toggleUI() {
+        state.uiHidden = !state.uiHidden;
+        controlPanel.classList.toggle('hidden', state.uiHidden);
+        showUiBtn.classList.toggle('hidden', !state.uiHidden);
+        showUiBtn.classList.toggle('flex', state.uiHidden);
+      }
+      hideUiBtn.addEventListener('click', toggleUI);
+      showUiBtn.addEventListener('click', toggleUI);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'h' || e.key === 'H') {
+          if (document.activeElement.tagName !== 'INPUT') {
+            toggleUI();
+          }
+        }
+      });
+
+      // Responsive window resize
+      let resizeTimeout = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(handleResize, 120);
+      });
+
+      // =========================================================================
+      // 10. INITIALIZATION
+      // =========================================================================
+      window.onload = () => {
+        handleResize();
+        loadDemoPortrait();
+        requestAnimationFrame(render);
+      };
+    })();
+  </script>
+</body>
+</html>
